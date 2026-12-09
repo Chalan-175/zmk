@@ -9,6 +9,15 @@
 #include <zephyr/devicetree.h>
 #include <zephyr/settings/settings.h>
 
+#if IS_ENABLED(CONFIG_BT)
+#include <zmk/ble.h>
+
+__weak bool zmk_ble_defer_connection_start(struct k_work_delayable *work) {
+    ARG_UNUSED(work);
+    return false;
+}
+#endif
+
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(zmk, CONFIG_ZMK_LOG_LEVEL);
 

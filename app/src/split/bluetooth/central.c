@@ -1121,6 +1121,10 @@ static void split_central_device_found(const bt_addr_le_t *addr, int8_t rssi, ui
     }
 }
 
+static void scan_start_work_handler(struct k_work *work) { start_scanning(); }
+
+static K_WORK_DELAYABLE_DEFINE(scan_start_work, scan_start_work_handler);
+
 static int start_scanning(void) {
     if (!is_enabled) {
         LOG_DBG("Not scanning, we're disabled");
@@ -1130,6 +1134,10 @@ static int start_scanning(void) {
     // No action is necessary if central is already scanning.
     if (is_scanning) {
         LOG_DBG("Scanning already running");
+        return 0;
+    }
+
+    if (zmk_ble_defer_connection_start(&scan_start_work)) {
         return 0;
     }
 

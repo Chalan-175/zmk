@@ -75,14 +75,18 @@ static int start_advertising(bool low_duty) {
 static bool low_duty_advertising = false;
 static bool enabled = false;
 
+static void advertising_cb(struct k_work *work);
+K_WORK_DELAYABLE_DEFINE(advertising_work, advertising_cb);
+
 static void advertising_cb(struct k_work *work) {
+    if (!enabled || is_connected || zmk_ble_defer_connection_start(&advertising_work)) {
+        return;
+    }
     const int err = start_advertising(low_duty_advertising);
     if (err < 0) {
         LOG_ERR("Failed to start advertising (%d)", err);
     }
 }
-
-K_WORK_DEFINE(advertising_work, advertising_cb);
 
 static void connected(struct bt_conn *conn, uint8_t err) {
     is_connected = (err == 0);
@@ -92,14 +96,14 @@ static void connected(struct bt_conn *conn, uint8_t err) {
 
     if (err == BT_HCI_ERR_ADV_TIMEOUT && enabled) {
         low_duty_advertising = true;
-        k_work_submit(&advertising_work);
+        k_work_schedule(&advertising_work, K_NO_WAIT);
     }
 }
 
 static void recycled(void) {
     if (enabled) {
         low_duty_advertising = false;
-        k_work_submit(&advertising_work);
+        k_work_schedule(&advertising_work, K_NO_WAIT);
     }
 }
 
@@ -174,7 +178,7 @@ static int split_peripheral_bt_set_enabled(bool en) {
 
     enabled = en;
     if (en) {
-        k_work_submit(&advertising_work);
+        k_work_schedule(&advertising_work, K_NO_WAIT);
         return 0;
     } else {
         struct bt_conn *conn = NULL;

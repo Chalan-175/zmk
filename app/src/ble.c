@@ -175,7 +175,17 @@ bool zmk_ble_profile_is_connected(uint8_t index) {
     }                                                                                              \
     advertising_status = ZMK_ADV_CONN;
 
+int update_advertising(void);
+
+static void update_advertising_callback(struct k_work *work) { update_advertising(); }
+
+K_WORK_DELAYABLE_DEFINE(update_advertising_work, update_advertising_callback);
+
 int update_advertising(void) {
+    if (zmk_ble_defer_connection_start(&update_advertising_work)) {
+        return 0;
+    }
+
     int err = 0;
     bt_addr_le_t *addr;
     struct bt_conn *conn;
@@ -221,10 +231,6 @@ int update_advertising(void) {
 
     return 0;
 };
-
-static void update_advertising_callback(struct k_work *work) { update_advertising(); }
-
-K_WORK_DEFINE(update_advertising_work, update_advertising_callback);
 
 static void clear_profile_bond(uint8_t profile) {
     if (bt_addr_le_cmp(&profiles[profile].peer, BT_ADDR_LE_ANY)) {
@@ -564,7 +570,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason) {
 
     // We need to do this in a work callback, otherwise the advertising update will still see the
     // connection for a profile as active, and not start advertising yet.
-    k_work_submit(&update_advertising_work);
+    k_work_schedule(&update_advertising_work, K_NO_WAIT);
 
     if (is_conn_active_profile(conn)) {
         LOG_DBG("Active profile disconnected");

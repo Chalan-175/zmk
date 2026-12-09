@@ -46,6 +46,11 @@ int zmk_ble_set_device_name(char *name);
 
 int zmk_ble_set_directed_advertising(bool enable);
 
+struct k_work_delayable;
+/* Board startup hook. Return true only if the connection work has been
+ * deferred and will retry. The default allows connections immediately. */
+bool zmk_ble_defer_connection_start(struct k_work_delayable *work);
+
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
 int zmk_ble_put_peripheral_addr(const bt_addr_le_t *addr);
 #endif /* IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL) */
